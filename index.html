@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CS2 - Inferno Banana FPP (AK-47)</title>
+    <title>CS2 - Inferno Banana FPP</title>
     <style>
         * {
             margin: 0;
@@ -16,20 +16,19 @@
             color: #fff;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            width: 100vw;
             height: 100vh;
         }
         #game-container {
             position: relative;
-            width: 100vw;
-            height: 100vh;
+            width: 100%;
+            height: 100%;
         }
         canvas {
             display: block;
             width: 100%;
             height: 100%;
+            cursor: crosshair;
         }
         #hud {
             position: absolute;
@@ -46,8 +45,7 @@
             z-index: 10;
         }
         .hud-panel {
-            background: rgba(15, 18, 25, 0.65);
-            backdrop-filter: blur(4px);
+            background: rgba(15, 18, 25, 0.7);
             padding: 10px 22px;
             border-left: 4px solid #ff9900;
             border-radius: 3px;
@@ -64,28 +62,30 @@
             top: 15px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(15, 18, 25, 0.65);
+            background: rgba(15, 18, 25, 0.75);
             padding: 8px 20px;
             border-radius: 4px;
             font-size: 14px;
-            color: #ddd;
+            color: #eee;
             letter-spacing: 1px;
             pointer-events: none;
             z-index: 10;
+            white-space: nowrap;
         }
         #overlay {
             position: absolute;
             inset: 0;
-            background: radial-gradient(circle at center, rgba(20, 24, 34, 0.92), rgba(8, 10, 14, 0.98));
+            background: radial-gradient(circle at center, rgba(20, 24, 34, 0.94), rgba(8, 10, 14, 0.99));
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            z-index: 20;
+            z-index: 50;
             text-align: center;
+            padding: 20px;
         }
         h1 {
-            font-size: 52px;
+            font-size: 48px;
             color: #ff9900;
             text-shadow: 0 0 25px rgba(255, 153, 0, 0.5);
             margin-bottom: 8px;
@@ -95,14 +95,14 @@
             color: #a3b1c6;
             font-size: 16px;
             letter-spacing: 3px;
-            margin-bottom: 30px;
+            margin-bottom: 28px;
         }
         .controls-info {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            padding: 20px 35px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 18px 32px;
             border-radius: 6px;
-            margin-bottom: 30px;
+            margin-bottom: 28px;
             line-height: 1.9;
             color: #d1d5db;
             font-size: 15px;
@@ -111,7 +111,7 @@
             color: #ff9900;
             font-weight: bold;
         }
-        button {
+        #start-btn {
             background: #ff9900;
             color: #0b0d12;
             border: none;
@@ -121,10 +121,10 @@
             letter-spacing: 2px;
             cursor: pointer;
             border-radius: 4px;
-            box-shadow: 0 0 25px rgba(255, 153, 0, 0.45);
+            box-shadow: 0 0 25px rgba(255, 153, 0, 0.5);
             transition: transform 0.15s ease, background 0.15s ease;
         }
-        button:hover {
+        #start-btn:hover {
             background: #ffae33;
             transform: scale(1.04);
         }
@@ -136,7 +136,7 @@
 <body>
 
 <div id="game-container">
-    <div id="top-info" class="hidden">INFERNO // BANANA — W A S D: Chodzenie | MYSZ / STRZAŁKI: Rozglądanie | F: Obejrzyj broń</div>
+    <div id="top-info" class="hidden">DE_INFERNO // BANANA — W A S D: Ruch | MYSZ / STRZAŁKI: Rozglądanie | F: Obejrzyj AK-47</div>
 
     <div id="hud" class="hidden">
         <div class="hud-panel">
@@ -151,13 +151,13 @@
 
     <div id="overlay">
         <h1>COUNTER-STRIKE 2</h1>
-        <p class="subtitle">DE_INFERNO // PERSPEKTYWA PIERWSZOOSOBOWA</p>
+        <p class="subtitle">DE_INFERNO // WIDOK PIERWSZOOSOBOWY</p>
         <div class="controls-info">
-            <div><span>W A S D</span> — Poruszanie się po uliczce (Banana)</div>
-            <div><span>MYSZ</span> (lub <span>LEWO / PRAWO</span>) — Rozglądanie się</div>
-            <div><span>F</span> — Inspekcja AK-47 | <span>ESC</span> — Odblokuj kursor</div>
+            <div><span>W A S D</span> — Chodzenie po uliczce Banana</div>
+            <div><span>MYSZ</span> (lub <span>LEWO / PRAWO</span>) — Obracanie kamery</div>
+            <div><span>F</span> — Inspekcja AK-47</div>
         </div>
-        <button id="start-btn">URUCHOM SYSTEM</button>
+        <button id="start-btn" type="button" onclick="startGame()">URUCHOM SYSTEM</button>
     </div>
 
     <canvas id="gameCanvas"></canvas>
@@ -167,9 +167,11 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const overlay = document.getElementById('overlay');
-    const startBtn = document.getElementById('start-btn');
     const hud = document.getElementById('hud');
     const topInfo = document.getElementById('top-info');
+
+    let gameStarted = false;
+    let lastMouseX = null;
 
     function resize() {
         canvas.width = window.innerWidth;
@@ -178,7 +180,17 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // Mapa uliczki "Banana" z Inferno (1 = mur z żółtym bananem, 2 = kamienna ściana, 3 = ceglany mur B, 4 = łuk/filar)
+    function startGame() {
+        overlay.style.display = 'none';
+        overlay.classList.add('hidden');
+        hud.classList.remove('hidden');
+        topInfo.classList.remove('hidden');
+        gameStarted = true;
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+
+    // Mapa uliczki Banana (1 = ściana z bananem, 2 = mur z oknem, 3 = mur B, 4 = filar łuku)
     const map = [
         [2,2,2,2,2,2,2,2,2,2],
         [2,0,0,0,0,0,0,0,0,2],
@@ -192,46 +204,537 @@
         [2,2,2,2,2,2,2,2,2,2]
     ];
 
-    // Obiekty 3D na mapie (beczki po lewej stronie tak jak na screenie)
     const sprites = [
         { x: 1.55, y: 6.6, type: 'barrel_stack' },
         { x: 1.55, y: 5.7, type: 'barrel_single' },
         { x: 4.5,  y: 2.8, type: 'fountain' }
     ];
 
-    // Pozycja gracza na początku uliczki patrzącego w stronę B
     const player = {
         x: 3.1,
         y: 7.8,
-        dirX: 0.15,
-        dirY: -0.988,
-        planeX: 0.65,
-        planeY: 0.10,
+        dirX: 0,
+        dirY: -1,
+        planeX: 0.66,
+        planeY: 0,
         walkBob: 0,
         inspectTimer: 0
     };
 
-    // Normalizacja wektora kierunku i kamery
+    let currentAngle = -Math.PI / 2 + 0.12;
     function setPlayerAngle(angle) {
         player.dirX = Math.cos(angle);
         player.dirY = Math.sin(angle);
         player.planeX = -player.dirY * 0.66;
         player.planeY = player.dirX * 0.66;
     }
-    let currentAngle = -Math.PI / 2 + 0.12;
     setPlayerAngle(currentAngle);
 
-    // Generowanie proceduralnych tekstur w stylu de_inferno
     function createWallTexture(type) {
         const texCanvas = document.createElement('canvas');
         texCanvas.width = 256;
         texCanvas.height = 256;
         const tctx = texCanvas.getContext('2d');
 
-        // Bazowy tynk śródziemnomorski
         tctx.fillStyle = type === 3 ? '#b56545' : '#c7b89e';
         tctx.fillRect(0, 0, 256, 256);
 
-        // Faktura tynku i cegieł
-        for (let i = 0; i < 600; i++) {
-            tctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba
+        for (let i = 0; i < 500; i++) {
+            tctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)';
+            tctx.fillRect(Math.random() * 256, Math.random() * 256, 6, 4);
+        }
+
+        tctx.fillStyle = 'rgba(75, 65, 52, 0.45)';
+        tctx.fillRect(0, 205, 256, 51);
+
+        if (type === 1) {
+            tctx.fillStyle = '#5c5852';
+            tctx.fillRect(48, 35, 160, 155);
+            tctx.strokeStyle = '#3b3834';
+            tctx.lineWidth = 4;
+            tctx.strokeRect(48, 35, 160, 155);
+
+            tctx.fillStyle = '#e6c229';
+            tctx.beginPath();
+            tctx.moveTo(125, 65);
+            tctx.quadraticCurveTo(165, 115, 115, 165);
+            tctx.quadraticCurveTo(138, 115, 125, 65);
+            tctx.fill();
+        } else if (type === 2) {
+            tctx.fillStyle = '#4a3c31';
+            tctx.fillRect(75, 45, 106, 115);
+            tctx.fillStyle = '#262b33';
+            tctx.fillRect(85, 55, 86, 95);
+            tctx.strokeStyle = '#8c7a65';
+            tctx.lineWidth = 6;
+            tctx.strokeRect(75, 45, 106, 115);
+            tctx.beginPath();
+            tctx.moveTo(128, 45);
+            tctx.lineTo(128, 160);
+            tctx.moveTo(75, 102);
+            tctx.lineTo(181, 102);
+            tctx.stroke();
+        } else if (type === 3) {
+            tctx.fillStyle = '#d95b26';
+            tctx.font = 'bold 90px sans-serif';
+            tctx.fillText('B', 95, 145);
+        } else if (type === 4) {
+            tctx.fillStyle = '#9e8f78';
+            tctx.fillRect(0, 0, 256, 256);
+            tctx.strokeStyle = '#6e6250';
+            tctx.lineWidth = 4;
+            for (let y = 0; y < 256; y += 32) {
+                tctx.strokeRect(2, y, 252, 32);
+            }
+        }
+        return texCanvas;
+    }
+
+    const textures = {
+        1: createWallTexture(1),
+        2: createWallTexture(2),
+        3: createWallTexture(3),
+        4: createWallTexture(4)
+    };
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'KeyF' && gameStarted) {
+            player.inspectTimer = 140;
+        }
+    });
+    window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!gameStarted) return;
+        if (lastMouseX !== null) {
+            const deltaX = e.clientX - lastMouseX;
+            currentAngle += deltaX * 0.004;
+            setPlayerAngle(currentAngle);
+        }
+        lastMouseX = e.clientX;
+    });
+
+    function update() {
+        if (!gameStarted) return;
+
+        const moveSpeed = 0.045;
+        const rotSpeed = 0.035;
+        let moving = false;
+
+        if (keys['ArrowLeft']) {
+            currentAngle -= rotSpeed;
+            setPlayerAngle(currentAngle);
+        }
+        if (keys['ArrowRight']) {
+            currentAngle += rotSpeed;
+            setPlayerAngle(currentAngle);
+        }
+
+        let nextX = player.x;
+        let nextY = player.y;
+
+        if (keys['KeyW'] || keys['ArrowUp']) {
+            nextX += player.dirX * moveSpeed;
+            nextY += player.dirY * moveSpeed;
+            moving = true;
+        }
+        if (keys['KeyS'] || keys['ArrowDown']) {
+            nextX -= player.dirX * moveSpeed;
+            nextY -= player.dirY * moveSpeed;
+            moving = true;
+        }
+        if (keys['KeyA']) {
+            nextX += player.dirY * moveSpeed;
+            nextY -= player.dirX * moveSpeed;
+            moving = true;
+        }
+        if (keys['KeyD']) {
+            nextX -= player.dirY * moveSpeed;
+            nextY += player.dirX * moveSpeed;
+            moving = true;
+        }
+
+        if (map[Math.floor(player.y)] && map[Math.floor(player.y)][Math.floor(nextX)] === 0) {
+            player.x = nextX;
+        }
+        if (map[Math.floor(nextY)] && map[Math.floor(nextY)][Math.floor(player.x)] === 0) {
+            player.y = nextY;
+        }
+
+        if (moving) {
+            player.walkBob += 0.16;
+        } else {
+            player.walkBob *= 0.85;
+        }
+
+        if (player.inspectTimer > 0) player.inspectTimer--;
+    }
+
+    function drawScene() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const halfH = h / 2;
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, halfH);
+        skyGrad.addColorStop(0, '#9bb6d4');
+        skyGrad.addColorStop(1, '#ede3d2');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, halfH);
+
+        const floorGrad = ctx.createLinearGradient(0, halfH, 0, h);
+        floorGrad.addColorStop(0, '#5e564e');
+        floorGrad.addColorStop(1, '#3b3530');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, halfH, w, halfH);
+
+        ctx.strokeStyle = 'rgba(25, 22, 18, 0.35)';
+        ctx.lineWidth = 2;
+        for (let y = halfH + 15; y < h; y += (y - halfH) * 0.22 + 8) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+
+        const zBuffer = new Array(w);
+        const stripWidth = 2;
+
+        for (let x = 0; x < w; x += stripWidth) {
+            const cameraX = (2 * x) / w - 1;
+            const rayDirX = player.dirX + player.planeX * cameraX;
+            const rayDirY = player.dirY + player.planeY * cameraX;
+
+            let mapX = Math.floor(player.x);
+            let mapY = Math.floor(player.y);
+
+            const deltaDistX = Math.abs(1 / (rayDirX || 0.0001));
+            const deltaDistY = Math.abs(1 / (rayDirY || 0.0001));
+
+            let stepX, stepY, sideDistX, sideDistY;
+            if (rayDirX < 0) {
+                stepX = -1;
+                sideDistX = (player.x - mapX) * deltaDistX;
+            } else {
+                stepX = 1;
+                sideDistX = (mapX + 1.0 - player.x) * deltaDistX;
+            }
+            if (rayDirY < 0) {
+                stepY = -1;
+                sideDistY = (player.y - mapY) * deltaDistY;
+            } else {
+                stepY = 1;
+                sideDistY = (mapY + 1.0 - player.y) * deltaDistY;
+            }
+
+            let hit = 0;
+            let side = 0;
+            let guard = 0;
+            while (hit === 0 && guard < 64) {
+                guard++;
+                if (sideDistX < sideDistY) {
+                    sideDistX += deltaDistX;
+                    mapX += stepX;
+                    side = 0;
+                } else {
+                    sideDistY += deltaDistY;
+                    mapY += stepY;
+                    side = 1;
+                }
+                if (map[mapY] && map[mapY][mapX] > 0) {
+                    hit = map[mapY][mapX];
+                }
+            }
+
+            const perpWallDist = Math.max(0.1, side === 0 ? (sideDistX - deltaDistX) : (sideDistY - deltaDistY));
+            for (let s = 0; s < stripWidth; s++) {
+                if (x + s < w) zBuffer[x + s] = perpWallDist;
+            }
+
+            const lineHeight = Math.floor(h / perpWallDist);
+            const drawStart = -lineHeight / 2 + halfH;
+
+            let wallX = side === 0 ? player.y + perpWallDist * rayDirY : player.x + perpWallDist * rayDirX;
+            wallX -= Math.floor(wallX);
+
+            const tex = textures[hit] || textures[2];
+            const texX = Math.max(0, Math.min(255, Math.floor(wallX * 256)));
+
+            ctx.drawImage(tex, texX, 0, 1, 256, x, drawStart, stripWidth, lineHeight);
+
+            const shade = Math.min(0.65, perpWallDist * 0.06 + (side === 1 ? 0.14 : 0));
+            ctx.fillStyle = `rgba(20, 18, 15, ${shade})`;
+            ctx.fillRect(x, drawStart, stripWidth, lineHeight);
+        }
+
+        drawArchAndLights(w, h);
+        drawSprites(w, h, zBuffer);
+        drawFirstPersonAK47(w, h);
+        drawCrosshair(w, h);
+    }
+
+    function drawArchAndLights(w, h) {
+        ctx.save();
+        ctx.fillStyle = '#9e8e75';
+        ctx.strokeStyle = '#5c5141';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.18, 0);
+        ctx.lineTo(w * 0.82, 0);
+        ctx.lineTo(w * 0.82, h * 0.18);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.05, w * 0.18, h * 0.18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#2b2620';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.22, h * 0.13);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.22, w * 0.78, h * 0.13);
+        ctx.stroke();
+
+        for (let i = 1; i <= 11; i++) {
+            const t = i / 12;
+            const lx = w * (0.22 + t * 0.56);
+            const ly = h * 0.13 + Math.sin(t * Math.PI) * (h * 0.045);
+            ctx.fillStyle = '#fff5cc';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawSprites(w, h, zBuffer) {
+        const sorted = sprites.map(sp => ({
+            ...sp,
+            dist: (player.x - sp.x) ** 2 + (player.y - sp.y) ** 2
+        })).sort((a, b) => b.dist - a.dist);
+
+        sorted.forEach(sp => {
+            const spriteX = sp.x - player.x;
+            const spriteY = sp.y - player.y;
+
+            const invDet = 1.0 / (player.planeX * player.dirY - player.dirX * player.planeY);
+            const transformX = invDet * (player.dirY * spriteX - player.dirX * spriteY);
+            const transformY = invDet * (-player.planeY * spriteX + player.planeX * spriteY);
+
+            if (transformY <= 0.2) return;
+
+            const spriteScreenX = Math.floor((w / 2) * (1 + transformX / transformY));
+            const spriteHeight = Math.abs(Math.floor(h / transformY));
+            const spriteWidth = spriteHeight * 0.85;
+
+            if (spriteScreenX < -spriteWidth || spriteScreenX > w + spriteWidth) return;
+            const centerZ = zBuffer[Math.max(0, Math.min(w - 1, spriteScreenX))];
+            if (transformY > centerZ) return;
+
+            const bottomY = h / 2 + spriteHeight / 2;
+
+            if (sp.type === 'barrel_stack') {
+                drawBarrel(spriteScreenX, bottomY - spriteHeight * 0.22, spriteWidth * 0.85, spriteHeight * 0.42);
+                drawBarrel(spriteScreenX, bottomY - spriteHeight * 0.60, spriteWidth * 0.82, spriteHeight * 0.40);
+            } else if (sp.type === 'barrel_single') {
+                drawBarrel(spriteScreenX, bottomY - spriteHeight * 0.22, spriteWidth * 0.82, spriteHeight * 0.42);
+            } else if (sp.type === 'fountain') {
+                ctx.save();
+                ctx.fillStyle = '#7c766e';
+                ctx.strokeStyle = '#3d3934';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(spriteScreenX, bottomY - spriteHeight * 0.12, spriteWidth * 0.65, spriteHeight * 0.16, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        });
+    }
+
+    function drawBarrel(cx, cy, bw, bh) {
+        ctx.save();
+        const grad = ctx.createLinearGradient(cx - bw / 2, cy - bh / 2, cx - bw / 2, cy + bh / 2);
+        grad.addColorStop(0, '#4f3824');
+        grad.addColorStop(0.45, '#8c6643');
+        grad.addColorStop(1, '#3b2818');
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#24170d';
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.rect(cx - bw / 2, cy - bh / 2, bw, bh);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#2b2d30';
+        ctx.lineWidth = Math.max(2, bw * 0.035);
+        [-0.25, 0.25].forEach(offset => {
+            ctx.beginPath();
+            ctx.moveTo(cx - bw * 0.47, cy + bh * offset);
+            ctx.lineTo(cx + bw * 0.47, cy + bh * offset);
+            ctx.stroke();
+        });
+        ctx.restore();
+    }
+
+    function drawFirstPersonAK47(w, h) {
+        const bobX = Math.cos(player.walkBob) * 12;
+        const bobY = Math.abs(Math.sin(player.walkBob)) * 10;
+        const inspectAngle = player.inspectTimer > 0 ? Math.sin((player.inspectTimer / 140) * Math.PI) * -0.32 : 0;
+
+        ctx.save();
+        ctx.translate(w * 0.67 + bobX, h * 0.78 + bobY);
+        ctx.rotate(inspectAngle);
+
+        const scale = Math.min(w, h) / 720;
+        ctx.scale(scale, scale);
+
+        // Lufa i rura gazowa
+        ctx.fillStyle = '#26292e';
+        ctx.strokeStyle = '#111317';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-140, -108);
+        ctx.lineTo(-225, -155);
+        ctx.lineTo(-218, -166);
+        ctx.lineTo(-130, -122);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Muszka AK-47
+        ctx.fillStyle = '#181a1d';
+        ctx.beginPath();
+        ctx.moveTo(-212, -162);
+        ctx.lineTo(-215, -184);
+        ctx.lineTo(-206, -184);
+        ctx.lineTo(-204, -160);
+        ctx.closePath();
+        ctx.fill();
+
+        // Drewniane łoże
+        const woodGrad = ctx.createLinearGradient(-150, -130, -40, -50);
+        woodGrad.addColorStop(0, '#c46221');
+        woodGrad.addColorStop(0.5, '#9e4714');
+        woodGrad.addColorStop(1, '#5e2608');
+
+        ctx.fillStyle = woodGrad;
+        ctx.beginPath();
+        ctx.moveTo(-148, -102);
+        ctx.lineTo(-75, -62);
+        ctx.lineTo(-65, -90);
+        ctx.lineTo(-138, -124);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Lewa dłoń w rękawiczce taktycznej CS2
+        ctx.fillStyle = '#1d1f22';
+        ctx.beginPath();
+        ctx.ellipse(-105, -72, 34, 24, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#cfa074';
+        for (let i = 0; i < 4; i++) {
+            ctx.beginPath();
+            ctx.ellipse(-122 + i * 11, -86 + i * 5, 6, 9, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Komora zamkowa
+        const metalGrad = ctx.createLinearGradient(-80, -95, 160, 45);
+        metalGrad.addColorStop(0, '#4c5159');
+        metalGrad.addColorStop(0.4, '#2b2e33');
+        metalGrad.addColorStop(1, '#17191c');
+
+        ctx.fillStyle = metalGrad;
+        ctx.beginPath();
+        ctx.moveTo(-78, -92);
+        ctx.lineTo(135, 8);
+        ctx.lineTo(120, 68);
+        ctx.lineTo(-85, -45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Szczerbinka
+        ctx.fillStyle = '#181a1d';
+        ctx.fillRect(-72, -104, 24, 14);
+
+        // Suwadło zamka
+        ctx.fillStyle = '#8b929c';
+        ctx.beginPath();
+        ctx.moveTo(-35, -56);
+        ctx.lineTo(35, -24);
+        ctx.lineTo(30, -10);
+        ctx.lineTo(-40, -42);
+        ctx.closePath();
+        ctx.fill();
+
+        // Drewniana kolba
+        ctx.fillStyle = woodGrad;
+        ctx.beginPath();
+        ctx.moveTo(125, 10);
+        ctx.lineTo(295, 85);
+        ctx.lineTo(275, 185);
+        ctx.lineTo(108, 66);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Prawa dłoń Terrorysty w rękawiczce
+        ctx.fillStyle = '#1d1f22';
+        ctx.beginPath();
+        ctx.ellipse(38, 52, 42, 34, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rękaw
+        ctx.fillStyle = '#4a4338';
+        ctx.beginPath();
+        ctx.moveTo(45, 75);
+        ctx.lineTo(210, 210);
+        ctx.lineTo(110, 240);
+        ctx.lineTo(10, 85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function drawCrosshair(w, h) {
+        const cx = w / 2;
+        const cy = h / 2;
+        ctx.save();
+        ctx.strokeStyle = '#00ff44';
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - 11, cy);
+        ctx.lineTo(cx - 4, cy);
+        ctx.moveTo(cx + 4, cy);
+        ctx.lineTo(cx + 11, cy);
+        ctx.moveTo(cx, cy - 11);
+        ctx.lineTo(cx, cy - 4);
+        ctx.moveTo(cx, cy + 4);
+        ctx.lineTo(cx, cy + 11);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function loop() {
+        update();
+        drawScene();
+        requestAnimationFrame(loop);
+    }
+
+    loop();
+</script>
+</body>
+</html>
