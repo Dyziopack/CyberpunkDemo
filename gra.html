@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS2 - Inferno Banana FPP (AK-47)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background-color: #090a0f;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #hud {
+            position: absolute;
+            bottom: 20px;
+            left: 25px;
+            right: 25px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+            z-index: 10;
+        }
+        .hud-panel {
+            background: rgba(15, 18, 25, 0.65);
+            backdrop-filter: blur(4px);
+            padding: 10px 22px;
+            border-left: 4px solid #ff9900;
+            border-radius: 3px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .hud-val {
+            color: #ff9900;
+            font-size: 26px;
+        }
+        #top-info {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 18, 25, 0.65);
+            padding: 8px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #ddd;
+            letter-spacing: 1px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(20, 24, 34, 0.92), rgba(8, 10, 14, 0.98));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            text-align: center;
+        }
+        h1 {
+            font-size: 52px;
+            color: #ff9900;
+            text-shadow: 0 0 25px rgba(255, 153, 0, 0.5);
+            margin-bottom: 8px;
+            letter-spacing: 4px;
+        }
+        p.subtitle {
+            color: #a3b1c6;
+            font-size: 16px;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+        }
+        .controls-info {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 20px 35px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            line-height: 1.9;
+            color: #d1d5db;
+            font-size: 15px;
+        }
+        .controls-info span {
+            color: #ff9900;
+            font-weight: bold;
+        }
+        button {
+            background: #ff9900;
+            color: #0b0d12;
+            border: none;
+            padding: 16px 44px;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            border-radius: 4px;
+            box-shadow: 0 0 25px rgba(255, 153, 0, 0.45);
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+        button:hover {
+            background: #ffae33;
+            transform: scale(1.04);
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="top-info" class="hidden">INFERNO // BANANA — W A S D: Chodzenie | MYSZ / STRZAŁKI: Rozglądanie | F: Obejrzyj broń</div>
+
+    <div id="hud" class="hidden">
+        <div class="hud-panel">
+            <div>HP <span class="hud-val">100</span></div>
+            <div>KEVLAR <span class="hud-val">100</span></div>
+        </div>
+        <div class="hud-panel" style="border-left: none; border-right: 4px solid #ff9900;">
+            <div>AK-47</div>
+            <div class="hud-val">30 / 90</div>
+        </div>
+    </div>
+
+    <div id="overlay">
+        <h1>COUNTER-STRIKE 2</h1>
+        <p class="subtitle">DE_INFERNO // PERSPEKTYWA PIERWSZOOSOBOWA</p>
+        <div class="controls-info">
+            <div><span>W A S D</span> — Poruszanie się po uliczce (Banana)</div>
+            <div><span>MYSZ</span> (lub <span>LEWO / PRAWO</span>) — Rozglądanie się</div>
+            <div><span>F</span> — Inspekcja AK-47 | <span>ESC</span> — Odblokuj kursor</div>
+        </div>
+        <button id="start-btn">URUCHOM SYSTEM</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('start-btn');
+    const hud = document.getElementById('hud');
+    const topInfo = document.getElementById('top-info');
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Mapa uliczki "Banana" z Inferno (1 = mur z żółtym bananem, 2 = kamienna ściana, 3 = ceglany mur B, 4 = łuk/filar)
+    const map = [
+        [2,2,2,2,2,2,2,2,2,2],
+        [2,0,0,0,0,0,0,0,0,2],
+        [2,0,0,0,3,3,0,0,0,2],
+        [2,0,0,0,0,0,0,0,0,2],
+        [4,0,0,0,0,0,0,0,0,4],
+        [2,0,0,0,0,0,0,0,0,2],
+        [1,0,0,0,0,0,0,0,0,2],
+        [1,0,0,0,0,0,0,0,0,2],
+        [2,0,0,0,0,0,0,0,0,2],
+        [2,2,2,2,2,2,2,2,2,2]
+    ];
+
+    // Obiekty 3D na mapie (beczki po lewej stronie tak jak na screenie)
+    const sprites = [
+        { x: 1.55, y: 6.6, type: 'barrel_stack' },
+        { x: 1.55, y: 5.7, type: 'barrel_single' },
+        { x: 4.5,  y: 2.8, type: 'fountain' }
+    ];
+
+    // Pozycja gracza na początku uliczki patrzącego w stronę B
+    const player = {
+        x: 3.1,
+        y: 7.8,
+        dirX: 0.15,
+        dirY: -0.988,
+        planeX: 0.65,
+        planeY: 0.10,
+        walkBob: 0,
+        inspectTimer: 0
+    };
+
+    // Normalizacja wektora kierunku i kamery
+    function setPlayerAngle(angle) {
+        player.dirX = Math.cos(angle);
+        player.dirY = Math.sin(angle);
+        player.planeX = -player.dirY * 0.66;
+        player.planeY = player.dirX * 0.66;
+    }
+    let currentAngle = -Math.PI / 2 + 0.12;
+    setPlayerAngle(currentAngle);
+
+    // Generowanie proceduralnych tekstur w stylu de_inferno
+    function createWallTexture(type) {
+        const texCanvas = document.createElement('canvas');
+        texCanvas.width = 256;
+        texCanvas.height = 256;
+        const tctx = texCanvas.getContext('2d');
+
+        // Bazowy tynk śródziemnomorski
+        tctx.fillStyle = type === 3 ? '#b56545' : '#c7b89e';
+        tctx.fillRect(0, 0, 256, 256);
+
+        // Faktura tynku i cegieł
+        for (let i = 0; i < 600; i++) {
+            tctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba
